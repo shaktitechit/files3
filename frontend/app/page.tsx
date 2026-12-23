@@ -1,25 +1,32 @@
+'use client';
+
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { PortalBrand } from '@/components/ui/PortalBrand';
 
 export default function LandingPage() {
   return (
     <div className="landing">
-      <div className="landing-inner">
-        <p className="landing-badge">Multi-tenant · Presigned uploads · MinIO / S3</p>
+      <div className="landing-card panel">
+        <div className="row" style={{ justifyContent: 'center', marginBottom: '0.75rem' }}>
+          <PortalBrand size={18} />
+        </div>
+        <div className="landing-badge-row">
+          <span className="badge">Multi-tenant</span>
+          <span className="badge">Presigned S3 / MinIO</span>
+          <span className="badge">API Keys</span>
+        </div>
         <h1 className="landing-title">Your files, organized.</h1>
         <p className="landing-sub muted">
-          Upload images and documents directly to object storage, track metadata, and preview in the dashboard.
+          Upload images, PDFs, and documents directly to object storage, manage scoped folders,
+          and preview everything in one fast workspace.
         </p>
         <div className="landing-actions">
-          <Link href="/login" className="btn btn-primary btn-lg">
-            Sign in
-          </Link>
-          <Link href="/register" className="btn btn-lg">
-            Create account
+          <Link href="/login" className="btn btn-primary">
+            <span>Sign in</span>
+            <ArrowRight size={15} aria-hidden />
           </Link>
         </div>
-        <p className="muted" style={{ marginTop: '2rem', fontSize: '0.85rem' }}>
-          Already using the API? Use the same credentials here.
-        </p>
       </div>
     </div>
   );

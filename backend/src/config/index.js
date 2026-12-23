@@ -25,6 +25,12 @@ module.exports = {
   port: num(process.env.PORT, 3001),
   mongodbUri: process.env.MONGODB_URI ?? "mongodb://localhost:27017/filemanagement",
   jwtSecret: process.env.JWT_SECRET ?? "dev-secret-change-me",
+  allowPublicRegister: optStr(process.env.ALLOW_PUBLIC_REGISTER) === "true",
+  admin: {
+    email: optStr(process.env.ADMIN_EMAIL),
+    password: optStr(process.env.ADMIN_PASSWORD),
+    tenantName: optStr(process.env.ADMIN_TENANT_NAME) ?? "Admin Workspace",
+  },
   corsOrigin: parseCorsOrigins(process.env.CORS_ORIGIN),
   redis: {
     host: process.env.REDIS_HOST ?? "localhost",

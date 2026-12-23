@@ -28,6 +28,8 @@ router.post(
   authController.login,
 );
 
+router.get('/portal-settings', authController.getPortalSettings);
+router.get('/me', jwtOnlyMiddleware, authController.me);
 router.get('/api-key', jwtOnlyMiddleware, authController.getApiKeyStatus);
 router.post('/api-key', jwtOnlyMiddleware, authController.createApiKey);
 router.delete('/api-key', jwtOnlyMiddleware, authController.revokeApiKey);

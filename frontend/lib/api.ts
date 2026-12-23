@@ -243,3 +243,170 @@ export async function restoreFile(token: string, id: string) {
   if (!res.ok) throw new Error(await parseApiError(res));
   return res.json() as Promise<{ ok: boolean }>;
 }
+
+export type MeResponse = {
+  userId: string;
+  email: string;
+  name: string | null;
+  tenantId: string;
+  role: 'admin' | 'member';
+  status: 'active' | 'disabled';
+};
+
+export async function getMe(token: string): Promise<MeResponse> {
+  const res = await fetch(`${base}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export type AdminOverview = {
+  tenants: number;
+  users: number;
+  files: number;
+  totalBytes: number;
+};
+
+export type AdminTenant = {
+  id: string;
+  name: string;
+  status: 'active' | 'suspended';
+  userCount: number;
+  fileCount: number;
+  totalBytes: number;
+  createdAt?: string;
+};
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  role: 'admin' | 'member';
+  status: 'active' | 'disabled';
+  tenantId: string;
+  tenantName: string | null;
+  apiKeyActive: boolean;
+  apiKeyHint: string | null;
+  createdAt?: string;
+};
+
+export async function adminGetOverview(token: string): Promise<AdminOverview> {
+  const res = await fetch(`${base}/admin/overview`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminListTenants(token: string): Promise<{ items: AdminTenant[] }> {
+  const res = await fetch(`${base}/admin/tenants`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminCreateTenant(token: string, body: { name: string }): Promise<AdminTenant> {
+  const res = await fetch(`${base}/admin/tenants`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminUpdateTenant(
+  token: string,
+  id: string,
+  body: { name?: string; status?: 'active' | 'suspended' },
+): Promise<AdminTenant> {
+  const res = await fetch(`${base}/admin/tenants/${id}`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminListUsers(token: string): Promise<{ items: AdminUser[] }> {
+  const res = await fetch(`${base}/admin/users`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminCreateUser(
+  token: string,
+  body: { email: string; password: string; tenantId: string; name?: string; role?: 'admin' | 'member' },
+): Promise<AdminUser> {
+  const res = await fetch(`${base}/admin/users`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminUpdateUser(
+  token: string,
+  id: string,
+  body: { name?: string; role?: 'admin' | 'member'; status?: 'active' | 'disabled'; tenantId?: string; password?: string },
+): Promise<AdminUser> {
+  const res = await fetch(`${base}/admin/users/${id}`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminCreateUserApiKey(token: string, id: string): Promise<ApiKeyCreateResponse> {
+  const res = await fetch(`${base}/admin/users/${id}/api-key`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminRevokeUserApiKey(token: string, id: string): Promise<void> {
+  const res = await fetch(`${base}/admin/users/${id}/api-key`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+}
+
+export type PortalIconName = 'hard-drive' | 'folder' | 'cloud' | 'shield' | 'database' | 'box';
+
+export type PortalSettings = {
+  portalName: string;
+  logoUrl: string;
+  iconName: PortalIconName;
+  faviconUrl: string;
+};
+
+export async function getPortalSettings(): Promise<PortalSettings> {
+  const res = await fetch(`${base}/auth/portal-settings`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}
+
+export async function adminUpdatePortalSettings(
+  token: string,
+  body: Partial<PortalSettings>,
+): Promise<PortalSettings> {
+  const res = await fetch(`${base}/admin/settings`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json();
+}

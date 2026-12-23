@@ -2,20 +2,16 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Folder } from 'lucide-react';
 import type { ScopeSummary } from '@/lib/api';
-import { getViewUrl } from '@/lib/api';
 import { isLikelyImage } from '@/lib/mime';
 import { useAuth } from '@/lib/auth-context';
+import { getCachedViewUrl, getCachedViewUrlSync } from '@/lib/view-url-cache';
+import { shortId } from '@/lib/format';
+import { FileIcon } from '@/components/ui/FileIcon';
 
 function scopeHref(s: ScopeSummary) {
-  const rt = encodeURIComponent(s.resourceType);
-  const rid = encodeURIComponent(s.resourceId);
-  return `/dashboard/files/scope/${rt}/${rid}`;
-}
-
-function shortResourceId(id: string) {
-  if (id.length <= 14) return id;
-  return `${id.slice(0, 6)}…${id.slice(-4)}`;
+  return `/dashboard/files/scope/${encodeURIComponent(s.resourceType)}/${encodeURIComponent(s.resourceId)}`;
 }
 
 export function ScopeGallery({ scopes }: { scopes: ScopeSummary[] }) {
@@ -36,19 +32,31 @@ export function ScopeGallery({ scopes }: { scopes: ScopeSummary[] }) {
     if (!token || !previewIdsKey) return;
     let cancelled = false;
     const ids = previewIdsKey.split(',').filter(Boolean);
-    (async () => {
-      for (const id of ids) {
-        if (cancelled) break;
+
+    const immediate: Record<string, string> = {};
+    const toFetch: string[] = [];
+    for (const id of ids) {
+      const cached = getCachedViewUrlSync(id);
+      if (cached) immediate[id] = cached;
+      else toFetch.push(id);
+    }
+    if (Object.keys(immediate).length > 0) {
+      setThumbUrls((prev) => ({ ...prev, ...immediate }));
+    }
+
+    Promise.all(
+      toFetch.map(async (id) => {
         try {
-          const { url } = await getViewUrl(token, id);
+          const url = await getCachedViewUrl(token, id);
           if (!cancelled) {
             setThumbUrls((prev) => (prev[id] ? prev : { ...prev, [id]: url }));
           }
         } catch {
-          /* skip */
+          /* skip failed preview */
         }
-      }
-    })();
+      }),
+    );
+
     return () => {
       cancelled = true;
     };
@@ -57,7 +65,11 @@ export function ScopeGallery({ scopes }: { scopes: ScopeSummary[] }) {
   return (
     <div className="scope-gallery-grid">
       {scopes.map((s) => (
-        <Link key={`${s.resourceType}:${s.resourceId}`} href={scopeHref(s)} className="scope-gallery-card panel">
+        <Link
+          key={`${s.resourceType}:${s.resourceId}`}
+          href={scopeHref(s)}
+          className="scope-gallery-card panel"
+        >
           <div className="scope-gallery-stack" aria-hidden>
             {[0, 1, 2].map((slot) => {
               const f = s.previewFiles[slot];
@@ -66,11 +78,15 @@ export function ScopeGallery({ scopes }: { scopes: ScopeSummary[] }) {
                 <div key={slot} className={`scope-gallery-layer scope-gallery-layer-${slot}`}>
                   {showImg ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={thumbUrls[f!.id]} alt="" />
+                    <img src={thumbUrls[f!.id]} alt="" loading="lazy" />
                   ) : f ? (
-                    <span className="scope-gallery-fallback">{iconForPreview(f)}</span>
+                    <span className="scope-gallery-fallback">
+                      <FileIcon mimeType={f.mimeType} name={f.originalName} size={22} />
+                    </span>
                   ) : (
-                    <span className="scope-gallery-fallback scope-gallery-empty">◇</span>
+                    <span className="scope-gallery-fallback scope-gallery-empty">
+                      <Folder size={18} />
+                    </span>
                   )}
                 </div>
               );
@@ -78,22 +94,18 @@ export function ScopeGallery({ scopes }: { scopes: ScopeSummary[] }) {
           </div>
           <div className="scope-gallery-meta">
             <div className="scope-gallery-title" title={`${s.resourceType} / ${s.resourceId}`}>
-              {s.resourceType}
+              <Folder size={14} className="scope-folder-icon" aria-hidden />
+              <span>{s.resourceType}</span>
             </div>
             <div className="muted scope-gallery-sub">
-              <code className="inline-code">{shortResourceId(s.resourceId)}</code>
-              <span className="scope-gallery-count">{s.fileCount} file{s.fileCount === 1 ? '' : 's'}</span>
+              <code className="inline-code">{shortId(s.resourceId)}</code>
+              <span className="badge">
+                {s.fileCount} file{s.fileCount === 1 ? '' : 's'}
+              </span>
             </div>
           </div>
         </Link>
       ))}
     </div>
   );
-}
-
-function iconForPreview(f: { mimeType: string; originalName: string; extension?: string }) {
-  if (isLikelyImage(f)) return '🖼';
-  if (f.mimeType === 'application/pdf') return '📄';
-  if (f.mimeType.includes('sheet') || f.mimeType.includes('excel') || f.originalName.endsWith('.xlsx')) return '📊';
-  return '📎';
 }

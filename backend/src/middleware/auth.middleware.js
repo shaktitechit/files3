@@ -5,6 +5,7 @@
 const jwt = require('jsonwebtoken');
 const config = require('../config');
 const authService = require('../services/auth.service');
+const User = require('../models/User');
 
 function jwtOnlyMiddleware(req, res, next) {
   const header = req.headers.authorization;
@@ -17,10 +18,27 @@ function jwtOnlyMiddleware(req, res, next) {
     req.user = {
       userId: payload.sub,
       tenantId: payload.tenantId,
+      role: payload.role || 'member',
     };
     next();
   } catch {
     return res.status(401).json({ message: 'Unauthorized' });
+  }
+}
+
+async function adminOnlyMiddleware(req, res, next) {
+  try {
+    if (!req.user?.userId) return res.status(401).json({ message: 'Unauthorized' });
+    const user = await User.findById(req.user.userId).select('role status');
+    if (!user || user.status === 'disabled') {
+      return res.status(403).json({ message: 'Account disabled' });
+    }
+    if (user.role !== 'admin') {
+      return res.status(403).json({ message: 'Admin access required' });
+    }
+    next();
+  } catch {
+    return res.status(403).json({ message: 'Forbidden' });
   }
 }
 
@@ -35,6 +53,7 @@ async function authMiddleware(req, res, next) {
       req.user = {
         userId: ctx.userId,
         tenantId: ctx.tenantId,
+        role: ctx.role || 'member',
       };
       return next();
     }
@@ -48,6 +67,7 @@ async function authMiddleware(req, res, next) {
     req.user = {
       userId: payload.sub,
       tenantId: payload.tenantId,
+      role: payload.role || 'member',
     };
     next();
   } catch {
@@ -55,4 +75,4 @@ async function authMiddleware(req, res, next) {
   }
 }
 
-module.exports = { authMiddleware, jwtOnlyMiddleware };
+module.exports = { authMiddleware, jwtOnlyMiddleware, adminOnlyMiddleware };
