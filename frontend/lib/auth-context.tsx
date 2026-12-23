@@ -52,8 +52,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setTenantId(me.tenantId);
         if (me.email) setEmail(me.email);
       })
-      .catch(() => {
-        if (!cancelled) setRole(null);
+      .catch((err) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : '';
+        if (/unauthorized|401/i.test(msg)) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(EMAIL_KEY);
+          setToken(null);
+          setEmail(null);
+        }
+        setRole(null);
+        setUserId(null);
+        setTenantId(null);
       });
     return () => {
       cancelled = true;
