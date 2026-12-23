@@ -19,7 +19,7 @@ if [[ ! -f "$ARCHIVE" ]]; then
   exit 1
 fi
 
-if ! tar -tzf "$ARCHIVE" | grep -qE "^(\./)?${DATA_DIR}/"; then
+if ! tar -tzf "$ARCHIVE" 2>/dev/null | grep -E "^(\./)?${DATA_DIR}/" >/dev/null; then
   echo "Archive does not contain ${DATA_DIR}/: $ARCHIVE" >&2
   echo "Top entries in archive:" >&2
   tar -tzf "$ARCHIVE" | head -n 10 >&2
