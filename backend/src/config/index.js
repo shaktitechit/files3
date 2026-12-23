@@ -38,6 +38,7 @@ module.exports = {
   },
   s3: (() => {
     const provider = (optStr(process.env.STORAGE_PROVIDER) ?? "").toLowerCase();
+    const autoConfigureCorsEnv = optStr(process.env.S3_AUTO_CONFIGURE_CORS);
     if (provider === "aws") {
       return {
         provider: "aws",
@@ -48,6 +49,7 @@ module.exports = {
         secretKey: optStr(process.env.AWS_S3_SECRET_KEY) ?? optStr(process.env.S3_SECRET_KEY),
         bucket: optStr(process.env.AWS_S3_BUCKET) ?? optStr(process.env.S3_BUCKET),
         forcePathStyle: false,
+        autoConfigureCors: autoConfigureCorsEnv === "true",
       };
     }
 
@@ -71,6 +73,7 @@ module.exports = {
         secretKey: optStr(process.env.MINIO_SECRET_KEY) ?? optStr(process.env.S3_SECRET_KEY) ?? "minioadmin",
         bucket: optStr(process.env.MINIO_BUCKET) ?? optStr(process.env.S3_BUCKET) ?? "company-files",
         forcePathStyle: true,
+        autoConfigureCors: autoConfigureCorsEnv !== "false",
       };
     }
 
@@ -94,6 +97,8 @@ module.exports = {
       secretKey: optStr(process.env.S3_SECRET_KEY) ?? "minioadmin",
       bucket: optStr(process.env.S3_BUCKET) ?? "company-files",
       forcePathStyle,
+      autoConfigureCors:
+        autoConfigureCorsEnv !== undefined ? autoConfigureCorsEnv === "true" : Boolean(endpoint),
     };
   })(),
   upload: {

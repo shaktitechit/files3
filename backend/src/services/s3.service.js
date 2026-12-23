@@ -93,6 +93,7 @@ async function ensureBucket() {
 }
 
 async function ensureBucketCors() {
+  if (!config.s3.autoConfigureCors) return;
   const c = createCorsOnlyClient();
   const b = getBucket();
   const origins = Array.isArray(config.corsOrigin)
