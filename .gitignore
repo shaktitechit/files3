@@ -1,0 +1,19 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# Local storage & backups
+minio-data/
+backups/
+
+# Dependencies & build artifacts
+node_modules/
+.next/
+dist/
+build/
+
+# Logs & OS files
+*.log
+.DS_Store
